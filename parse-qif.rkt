@@ -568,17 +568,26 @@
       (match field
         [`(D ,date) (date->string date "D~m/~d/~Y\n")]
         [`(T ,amt) (~a "T"(cond [(string? amt) amt]
-                                [else (/ (exact->inexact (round (* amt 100))) 100)])
+                                [else (dollar-amount->string amt)])
                        "\n")]
         ;; splits get serialized in a nasty way.
         [`(Split ,split-list)
          (apply
           string-append
           (for/list : (Listof String) ([split (in-list split-list)])
-            (~a "S" (first split) "\n" "$" (second split) "\n")))]
+            (~a "S" (first split) "\n" "$" (dollar-amount->string
+                                            (second split))
+                "\n")))]
         [`(,id ,content) (format "~a~a\n" id content)])
       port))
   (display "^\n" port))
+
+(define (dollar-amount->string [amt : Real]) : String
+  (~r amt #:precision '(= 2))
+  #;(~a (/ (exact->inexact (round (* amt 100))) 100)))
+
+(check-equal? (dollar-amount->string #i382.292) "382.29")
+(check-equal? (dollar-amount->string #e382.292) "382.29")
 
 ;; write the records to the given path. In the case of investments,
 ;; the string provides the name of the base account that the
@@ -861,7 +870,7 @@ PLarry the Lunatic
 SShipping
 $-3.95
 SGoods
-$-3
+$-3.00
 ^
 " )
 
@@ -892,7 +901,7 @@ TInvst
 ^
 !Type:Invst
 Q0.9
-T500.0
+T500.00
 PPurchase
 NBuyX
 L[Assets:Investments:Mutual Fund:Cash]
@@ -900,7 +909,7 @@ YFOO
 ^
 !Type:Invst
 Q0.897
-T100.0
+T100.00
 PSale
 NSellX
 L[Assets:Investments:Mutual Fund:Cash]
